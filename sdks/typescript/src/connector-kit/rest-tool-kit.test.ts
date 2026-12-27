@@ -70,6 +70,112 @@ describe("makeRestFetcher", () => {
     expect(result.status).toBe(403);
     expect(result.json).toEqual({ message: "nope" });
   });
+
+  test("aborts a request that never sends headers after timeoutMs", async () => {
+    const server = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch() {
+        return new Promise<Response>(() => {});
+      },
+    });
+    const fetcher = makeRestFetcher({
+      apiBase: `http://127.0.0.1:${server.port}`,
+      token: "test-token-not-a-real-credential",
+      timeoutMs: 30,
+    });
+
+    try {
+      const started = Date.now();
+      await expect(fetcher("/stall")).rejects.toThrow("Request timed out after 30 ms");
+      expect(Date.now() - started).toBeGreaterThanOrEqual(20);
+    } finally {
+      await server.stop(true);
+    }
+  });
+
+  test("aborts when headers arrive but the response body stalls", async () => {
+    const server = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch() {
+        return new Response(
+          new ReadableStream({
+            start() {
+              // Never enqueue or close: headers are sent, the body never finishes.
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      },
+    });
+    const fetcher = makeRestFetcher({
+      apiBase: `http://127.0.0.1:${server.port}`,
+      token: "test-token-not-a-real-credential",
+      timeoutMs: 30,
+    });
+
+    try {
+      const started = Date.now();
+      await expect(fetcher("/stall-body")).rejects.toThrow("Request timed out after 30 ms");
+      expect(Date.now() - started).toBeGreaterThanOrEqual(20);
+    } finally {
+      await server.stop(true);
+    }
+  });
+
+  test("a caller's signal still cancels the request when timeoutMs is set", async () => {
+    const server = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch() {
+        return new Promise<Response>(() => {});
+      },
+    });
+    const controller = new AbortController();
+    const cancel = setTimeout(() => controller.abort(new Error("caller cancelled")), 20);
+    const fetcher = makeRestFetcher({
+      apiBase: `http://127.0.0.1:${server.port}`,
+      token: "test-token-not-a-real-credential",
+      timeoutMs: 5_000,
+    });
+
+    try {
+      const started = Date.now();
+      await expect(fetcher("/stall", { signal: controller.signal })).rejects.toThrow(
+        "caller cancelled",
+      );
+      expect(Date.now() - started).toBeLessThan(1_000);
+    } finally {
+      clearTimeout(cancel);
+      await server.stop(true);
+    }
+  });
+
+  test("applies timeoutMs to every request the fetcher makes", async () => {
+    const server = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch() {
+        return new Promise<Response>(() => {});
+      },
+    });
+    const fetcher = makeRestFetcher({
+      apiBase: `http://127.0.0.1:${server.port}`,
+      token: "test-token-not-a-real-credential",
+      timeoutMs: 25,
+    });
+
+    try {
+      for (const path of ["/first", "/second"]) {
+        const started = Date.now();
+        await expect(fetcher(path)).rejects.toThrow("Request timed out after 25 ms");
+        expect(Date.now() - started).toBeGreaterThanOrEqual(15);
+      }
+    } finally {
+      await server.stop(true);
+    }
+  });
 });
 
 // ─── makeRestToolRegistrar ────────────────────────────────────────────────────────
