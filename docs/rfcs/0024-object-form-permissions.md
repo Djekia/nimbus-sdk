@@ -85,9 +85,10 @@ every existing pointer still matches.
 
 1. **The array form is removed at the next contract major, `v2`.** Until then it is valid and
    deprecated. This is a statement about the *contract version*.
-2. **The TypeScript type `ExtensionManifest.permissions` widens in a later SDK package major.** Until
-   then the type is unchanged and the object form validates at runtime without being typed.
-   This is a statement about the *package major*.
+2. **The TypeScript type `ExtensionManifest.permissions` widens in a later SDK package major.** It
+   was planned here for `4.0.0`, which shipped without it. Until then the type is unchanged and the
+   object form validates at runtime without being typed. This is a statement about the *package
+   major*.
 
 They are different axes and do not move together. Neither is brought forward by this RFC.
 
