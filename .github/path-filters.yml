@@ -40,6 +40,13 @@ typescript:
   # Exactly the silent failure this file's header warns about.
   - "CLAUDE.md"
   - "sdks/go/README.md"
+  # build-test also typechecks, builds and tests the scaffolder.
+  - "tools/create-connector/**"
+  # The release guards in sdks/typescript/scripts read these.
+  - ".github/workflows/**"
+  - ".github/actions/**"
+  - "release-please-config.json"
+  - ".release-please-manifest.json"
   - "package.json"
   - "bun.lock"
   - "biome.json"
@@ -49,11 +56,15 @@ python:
   - *common
   - *spec
   - "sdks/python/**"
+  # test_api_surface.py compares the surface against this file.
+  - "docs/api-surface-python.md"
 
 go:
   - *common
   - *spec
   - "sdks/go/**"
+  # The golden test compares the surface against this file.
+  - "docs/api-surface-go.md"
 
 scaffold:
   - *common
