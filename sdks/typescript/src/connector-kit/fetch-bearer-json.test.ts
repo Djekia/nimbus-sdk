@@ -267,4 +267,64 @@ describe("fetchBearerAuthorizedJson", () => {
     expect(result.json).toBeNull();
     expect(result.text).toBe("");
   });
+
+  test("does not send the bearer token to another origin after a redirect", async () => {
+    const seen: { auth: string | null | undefined } = { auth: undefined };
+    const target = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch(request) {
+        seen.auth = request.headers.get("authorization");
+        return Response.json({ ok: true });
+      },
+    });
+    const source = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch() {
+        return Response.redirect(`http://127.0.0.1:${target.port}/target`, 302);
+      },
+    });
+
+    try {
+      const result = await fetchBearerAuthorizedJson(
+        `http://127.0.0.1:${source.port}/start`,
+        "test-token-not-a-real-credential",
+      );
+
+      expect(result.ok).toBe(true);
+      expect(seen.auth).toBeNull();
+    } finally {
+      await source.stop(true);
+      await target.stop(true);
+    }
+  });
+
+  test("keeps the bearer token on a redirect within the same origin", async () => {
+    const seen: { auth: string | null | undefined } = { auth: undefined };
+    const server = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch(request) {
+        const url = new URL(request.url);
+        if (url.pathname === "/start") {
+          return Response.redirect(new URL("/target", url).toString(), 302);
+        }
+        seen.auth = request.headers.get("authorization");
+        return Response.json({ ok: true });
+      },
+    });
+
+    try {
+      const result = await fetchBearerAuthorizedJson(
+        `http://127.0.0.1:${server.port}/start`,
+        "test-token-not-a-real-credential",
+      );
+
+      expect(result.ok).toBe(true);
+      expect(seen.auth).toBe("Bearer test-token-not-a-real-credential");
+    } finally {
+      await server.stop(true);
+    }
+  });
 });
