@@ -147,3 +147,20 @@ describe("generate", () => {
     }
   });
 });
+
+describe("the TypeScript template's SDK range", () => {
+  // A caret range never crosses a major, and nothing else moves this literal.
+  test("is on the SDK's current major", async () => {
+    const read = async (...path: string[]) =>
+      JSON.parse(await readFile(join(import.meta.dir, "..", ...path), "utf8")) as {
+        version?: string;
+        dependencies?: Record<string, string>;
+      };
+    const template = await read("templates", "typescript", "package.json");
+    const sdk = await read("..", "..", "sdks", "typescript", "package.json");
+
+    const range = template.dependencies?.["@nimbus-dev/sdk"];
+    expect(range).toMatch(/^\^\d+\.\d+\.\d+$/);
+    expect(range?.slice(1).split(".")[0]).toBe(sdk.version?.split(".")[0]);
+  });
+});
