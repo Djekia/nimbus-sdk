@@ -151,8 +151,8 @@ describe("generate", () => {
 /**
  * Whether the template's SDK range is good enough beside the SDK version in this repository. The
  * range can only move to a new major once that major is on npm, so at `X.0.0` it may be one major
- * behind. From the next version on it must be the same: that is caught here, in an ordinary pull
- * request, and never on the release pull request of the major itself.
+ * behind and the release pull request of a major passes. The release pull request of the version
+ * after it fails here until an ordinary pull request has moved the template.
  */
 function rangeFollowsSdk(range: string, sdkVersion: string): boolean {
   const range3 = /^\^(\d+)\.\d+\.\d+$/.exec(range);
