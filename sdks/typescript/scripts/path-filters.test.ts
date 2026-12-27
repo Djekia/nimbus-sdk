@@ -98,6 +98,10 @@ describe("path filters", () => {
 
   test("each filter covers the files outside its own tree that its job's tests read", () => {
     const couplings: Array<[filter: string, pattern: string, reason: string]> = [
+      ["typescript", "**/*.md", "deferral-prose.test.ts walks the whole tree"],
+      ["typescript", "sdks/python/pyproject.toml", "the stability table reads its floor"],
+      ["typescript", "sdks/go/go.mod", "the stability table reads its floor"],
+      ["typescript", "sdks/python/tests/**", "conformance-ci-lists.test.ts lists it"],
       ["typescript", "tools/create-connector/**", "build-test typechecks, builds and tests it"],
       ["typescript", ".github/workflows/**", "tests in build-test read the workflows"],
       ["typescript", ".github/actions/**", "the publish workflows run these actions"],
