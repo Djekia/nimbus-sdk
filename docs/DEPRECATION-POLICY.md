@@ -176,7 +176,7 @@ left implicit in the spec section it is linked from.
 `{ network, filesystem }` object. Two separate commitments follow, on different clocks, and they
 are recorded separately so neither is mistaken for the other.
 
-- **The `ExtensionManifest.permissions` type widens at `4.0.0`.** `validateManifest` and the JSON
+- **The `ExtensionManifest.permissions` type widens in a later major.** `validateManifest` and the JSON
   Schema accept the object form today, but the TypeScript type still names only the array form:
   widening a public type breaks consumers that narrow on it, so it waits for a major. Until then
   an author writing the object form casts, or validates the parsed JSON rather than a typed
@@ -184,6 +184,20 @@ are recorded separately so neither is mistaken for the other.
 - **The array form is removed at contract `v2`.** It stays valid, with no warning, for the whole
   of contract `v1`. Nothing is marked `@deprecated` in a way that fails a build; the removal takes
   effect only at the contract major boundary, never silently within `v1`.
+
+## Agent briefs — values the gateway sends and the types do not name yet
+
+A new value in a `stable` union is a signature change, and that costs a major
+([RFC-0015's rule table](./rfcs/0015-tiered-stability.md#2-the-rule-table)). These wait for the next
+one, so that a consumer pays for them once:
+
+| Type | Value | Sent since gateway | Means |
+| --- | --- | --- | --- |
+| `SelfPersonSource`, and `NegotiateSubject.source` | `"github"` | 12.21.0 | The person is the account the GitHub connector is signed in as |
+| `PremortemEpicView.tracker` | `"monday"` | 12.23.0 | The epic is a monday.com item |
+
+Until then a consumer meets them as a string its type does not list. Give every such switch a
+default: a gateway can always be newer than the types.
 
 ## Relationship to the RFC process
 

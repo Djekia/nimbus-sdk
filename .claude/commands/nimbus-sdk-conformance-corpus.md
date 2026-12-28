@@ -48,6 +48,7 @@ The case file and its index entry land in the same commit. Always.
 | `conformance/v1/jmap/` | `batteries/v1/jmap.md` | `scripts/jmap-guard.test.ts` | `tests/test_jmap_corpus.py` | `conformance/jmap_test.go` |
 | `conformance/v1/predicates/` | `predicates/v1/README.md` | `scripts/predicates-guard.test.ts` | — TypeScript only | — TypeScript only |
 | `conformance/v1/sandbox/` | `probe/v1/` | `scripts/sandbox-guard.test.ts` (+ `probe-runtime.test.ts`) | — TypeScript only | — TypeScript only |
+| `conformance/v1/mcp-server/` | `mcp-server/v1/mcp-server.md` | `scripts/mcp-server-guard.test.ts` | — TypeScript only | — TypeScript only |
 | `conformance/v1/index.json` → `manifest/`, `item/` | `schemas/v1/` + `rules/v1/` | `scripts/schema-guard.test.ts`, `scripts/rules-guard.test.ts` | — TypeScript only | — TypeScript only |
 
 All TypeScript guard paths are relative to `sdks/typescript/`; all Python test paths to
@@ -98,7 +99,7 @@ deliberately:
 
 | Corpus | `section` pattern | Example |
 |---|---|---|
-| `negotiation` | `^§[0-9]+$` | `"§6"` |
+| `negotiation`, `mcp-server` | `^§[0-9]+$` | `"§6"` |
 | `diagnostics`, `url-resolution`, `canonical-json`, `manifest-signature`, `data-profile`, `distribution-channel`, `icalendar`, `jmap` | `^§[0-9]+(\.[0-9]+)*$` — wider on purpose, because these documents have real subsections (`diagnostics.md`'s §5.1, for one) a chapter-only pattern cannot name | `"§5.1"` |
 | `framing`, `predicates`, `sandbox` | `^[0-9]+$` — bare, no section sign | `"3"` |
 
@@ -138,11 +139,12 @@ policy and there is no `[dev]` extra here. The `".[dev]"` form in `ci.yml` belon
 and the hash-pinned `verify-requirements.txt`, as `docs/CONTRIBUTING.md`'s Develop section
 explains; without them `pytest` fails while collecting tests.)
 
-Without the reinstall, `pytest` reads the *previous* snapshot and **passes while
+Without the reinstall, a corpus test reads the *previous* snapshot and **passes while
 executing none of your new cases**. CI never hits this — it installs into a clean
-checkout — which is exactly what makes it dangerous: the trap only ever fires as a false
-green on your machine. The warning is repeated inline at the top of
-`tests/test_negotiation_corpus.py` and in `CLAUDE.md`.
+checkout — so the false green appears only on your machine. `tests/test_spec_snapshot.py`
+is the one test that catches it (for the JSON files, not the `.md` documents), so run the
+whole suite after a spec change, not only the corpus you touched. The corpus tests and
+`CLAUDE.md` repeat the warning.
 
 ---
 

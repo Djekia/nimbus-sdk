@@ -147,3 +147,53 @@ describe("generate", () => {
     }
   });
 });
+
+/**
+ * Whether the template's SDK range is good enough beside the SDK version in this repository. The
+ * range can only move to a new major once that major is on npm, so at `X.0.0` it may be one major
+ * behind and the release pull request of a major passes. The release pull request of the version
+ * after it fails here until an ordinary pull request has moved the template.
+ */
+function rangeFollowsSdk(range: string, sdkVersion: string): boolean {
+  const range3 = /^\^(\d+)\.\d+\.\d+$/.exec(range);
+  const sdk3 = /^(\d+)\.(\d+)\.(\d+)$/.exec(sdkVersion);
+  if (range3 === null || sdk3 === null) return false;
+  const behind = Number(sdk3[1]) - Number(range3[1]);
+  const justReleased = sdk3[2] === "0" && sdk3[3] === "0";
+  return behind === 0 || (behind === 1 && justReleased);
+}
+
+describe("the TypeScript template's SDK range", () => {
+  // A caret range never crosses a major, and nothing else moves this literal.
+  test("follows the SDK's major", async () => {
+    const read = async (...path: string[]) =>
+      JSON.parse(await readFile(join(import.meta.dir, "..", ...path), "utf8")) as {
+        version?: string;
+        dependencies?: Record<string, string>;
+      };
+    const template = await read("templates", "typescript", "package.json");
+    const sdk = await read("..", "..", "sdks", "typescript", "package.json");
+
+    const range = template.dependencies?.["@nimbus-dev/sdk"] ?? "(none)";
+    const version = sdk.version ?? "(none)";
+    expect({ range, version, follows: rangeFollowsSdk(range, version) }).toEqual({
+      range,
+      version,
+      follows: true,
+    });
+  });
+
+  test.each([
+    ["^4.0.0", "4.1.0", true],
+    ["^4.0.0", "5.0.0", true], // the release pull request of 5.0.0
+    ["^4.0.0", "5.0.1", false],
+    ["^4.0.0", "5.1.0", false],
+    ["^2.0.0", "4.0.0", false],
+    ["^2.0.0", "4.1.0", false], // what this repository shipped until now
+    ["^5.0.0", "4.1.0", false], // not on npm yet
+    ["4.0.0", "4.1.0", false],
+    ["(none)", "4.1.0", false],
+  ])("range %s beside SDK %s: %p", (range, version, follows) => {
+    expect(rangeFollowsSdk(range, version)).toBe(follows);
+  });
+});

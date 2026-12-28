@@ -12,19 +12,15 @@
  * change sets is for.
  */
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { parse } from "yaml";
-import { repoRoot } from "./paths.ts";
+import { readFromRepo } from "./paths.ts";
 
 const FILTERS_PATH = ".github/path-filters.yml";
 const WORKFLOW_PATH = ".github/workflows/ci.yml";
 
-const readRepo = (p: string): string => readFileSync(join(repoRoot, p), "utf8");
-
 /** The anchors expand into nested arrays; flatten and drop the anchor-only keys. */
 function loadFilters(): Record<string, string[]> {
-  const raw = parse(readRepo(FILTERS_PATH)) as Record<string, unknown>;
+  const raw = parse(readFromRepo(FILTERS_PATH)) as Record<string, unknown>;
   const out: Record<string, string[]> = {};
   for (const [name, value] of Object.entries(raw)) {
     if (name === "common" || name === "spec") continue;
@@ -34,7 +30,7 @@ function loadFilters(): Record<string, string[]> {
 }
 
 const filters = loadFilters();
-const workflow = readRepo(WORKFLOW_PATH);
+const workflow = readFromRepo(WORKFLOW_PATH);
 
 describe("path filters", () => {
   test("there are filters at all, and the anchors expanded", () => {
@@ -72,16 +68,16 @@ describe("path filters", () => {
   });
 
   test("the typescript filter covers every document the prose gate reads", () => {
-    // `corpus-parity.test.ts` holds prose in CLAUDE.md, docs/GOVERNANCE.md and
+    // `corpus-parity.test.ts` holds prose in several pages under docs/ and in
     // sdks/go/README.md to docs/conformance-coverage.json. It runs in build-test, which is
     // gated on the `typescript` filter — so a document that filter does not name is a
     // document whose gate SKIPS on the one change that could break it, and `ci-complete`
-    // still reports green. Only docs/GOVERNANCE.md is covered by `docs/**`; the other two
-    // are outside it, and were missed when the gate was written.
+    // still reports green. `docs/**` covers the pages under docs/; sdks/go/README.md is
+    // outside it, and was missed when the gate was written.
     //
-    // Derived from the guard rather than restated, so adding a fourth document to it
+    // Derived from the guard rather than restated, so adding another document to it
     // fails here until the filter learns about it too.
-    const guard = readRepo("sdks/typescript/scripts/corpus-parity.test.ts");
+    const guard = readFromRepo("sdks/typescript/scripts/corpus-parity.test.ts");
     const gated = [...guard.matchAll(/^\s*file: "([^"]+)",$/gm)].map((m) => m[1] as string);
     expect(gated.length, "no gated documents found — this would pass vacuously").toBeGreaterThan(0);
 
@@ -94,6 +90,35 @@ describe("path filters", () => {
       uncovered,
       "the prose gate reads a document the typescript filter does not name, so build-test skips on exactly the change that breaks it",
     ).toEqual([]);
+  });
+
+  test("each filter covers the files outside its own tree that its job's tests read", () => {
+    const couplings: Array<[filter: string, pattern: string, reason: string]> = [
+      ["typescript", "**/*.md", "deferral-prose.test.ts walks the whole tree"],
+      ["typescript", "sdks/python/pyproject.toml", "the stability table reads its floor"],
+      ["typescript", "sdks/go/go.mod", "the stability table reads its floor"],
+      ["typescript", "sdks/python/tests/**", "conformance-ci-lists.test.ts lists it"],
+      ["typescript", "tools/create-connector/**", "build-test typechecks, builds and tests it"],
+      ["typescript", ".github/workflows/**", "tests in build-test read the workflows"],
+      ["typescript", ".github/actions/**", "the publish workflows run these actions"],
+      ["typescript", "release-please-config.json", "release-config-guard.test.ts reads it"],
+      ["typescript", ".release-please-manifest.json", "release-config-guard.test.ts reads it"],
+      ["python", "docs/api-surface-python.md", "test_api_surface.py compares against it"],
+      ["go", "docs/api-surface-go.md", "golden_test.go compares against it"],
+    ];
+    for (const [filter, pattern, reason] of couplings) {
+      expect(filters[filter] ?? [], `${filter} must list ${pattern}: ${reason}`).toContain(pattern);
+    }
+  });
+
+  test("node-smoke does not wait for the three-OS build", () => {
+    const block = workflow.slice(workflow.indexOf("\n  node-smoke:\n"));
+    expect(block.slice(0, block.indexOf("steps:"))).toContain("needs: [changes, dist]");
+  });
+
+  test("ci-complete needs dist", () => {
+    const block = workflow.slice(workflow.indexOf("\n  ci-complete:\n"));
+    expect(block).toMatch(/needs: \[[^\]]*\bdist\b[^\]]*\]/);
   });
 
   test("every filter a job names exists and is an output of the changes job", () => {
@@ -129,6 +154,7 @@ describe("path filters", () => {
     // every pull request forever and nothing says so.
     for (const job of [
       "build-test",
+      "dist",
       "node-smoke",
       "python",
       "go",
@@ -155,6 +181,7 @@ describe("path filters", () => {
     // assertion is what stops a future gate being added without it.
     for (const job of [
       "build-test",
+      "dist",
       "node-smoke",
       "python",
       "go",

@@ -71,10 +71,10 @@ restated here. What CI actually *tests* is a separate claim the generator cannot
 it is not read from any package — so it is recorded here instead, across **Linux, macOS
 and Windows**:
 
-- **Node 22 and 24** — an ESM smoke test that imports the published entry points. macOS
-  runs Node 24 only.
-- **Python 3.11, 3.12, 3.13 and 3.14** on Linux. macOS and Windows run the floor and the
-  newest, 3.11 and 3.14.
+- **Node 22, 24 and 26** — an ESM smoke test that imports the published entry points.
+  macOS runs Node 26 only.
+- **Python 3.11, 3.12, 3.13, 3.14 and 3.15** on Linux. macOS and Windows run the floor and
+  the newest, 3.11 and 3.15.
 - **Go 1.26 and 1.27** — the two most recent stable minors, which is Go's own support
   policy. macOS runs 1.27 only. The `go` directive names the *older* of the two on purpose;
   see [`sdks/go/README.md`](../sdks/go/README.md#supported-go-versions).
@@ -140,6 +140,8 @@ contract itself — then reach for a battery as you need it. Every public export
 - [Inclusion policy](./INCLUSION-POLICY.md) — the bar a new battery must clear
 - [Deprecation policy](./DEPRECATION-POLICY.md) — how an export is retired
 - [Governance](./GOVERNANCE.md) · [Releasing](./RELEASING.md) · [Security](./SECURITY.md)
+- [How each surface is built, how the bindings diverge, and what CI checks](./CONTRIBUTING.md#background-pages) —
+  six background pages for contributors
 - [Contributing](./CONTRIBUTING.md) — and
   [Discussions](https://github.com/nimbus-agent/Nimbus/discussions), where questions are
   asked, on the Nimbus board
