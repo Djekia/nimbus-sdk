@@ -9,7 +9,7 @@ export const manifest: ExtensionManifest = {
   entrypoint: "./dist/main.js",
   runtime: "node",
   // The array form still type-checks; the object form (RFC-0024) validates but the type widens
-  // only at 4.0.0 — see docs/DEPRECATION-POLICY.md.
+  // only in a later major — see docs/DEPRECATION-POLICY.md.
   permissions: ["read"],
   hitlRequired: [],
   /**
