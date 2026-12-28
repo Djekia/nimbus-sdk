@@ -64,9 +64,8 @@ short-lived bearer token for a service that authenticates with a signed JWT.
 `SignatureDisableReason` — are `@deprecated` as of 1.32.0, in favour of
 `@nimbus-dev/sdk/signing`
 ([RFC-0020](../rfcs/0020-manifest-signing.md)). The JWS envelope that replaces
-`verifyManifestSignature` / `signManifest` lands in a later shipment; until it ships,
-this module's sign/verify pair has no drop-in replacement to point to, only the
-surface it will appear on.
+`verifyManifestSignature` / `signManifest` has shipped there. It is not a drop-in swap,
+because it signs different bytes.
 
 **These two modules keep their exact current behavior for the length of the
 deprecation window** — see [`docs/DEPRECATION-POLICY.md`](../DEPRECATION-POLICY.md).
