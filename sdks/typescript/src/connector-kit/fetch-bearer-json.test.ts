@@ -278,24 +278,27 @@ describe("fetchBearerAuthorizedJson", () => {
         return Response.json({ ok: true });
       },
     });
-    const source = Bun.serve({
-      port: 0,
-      hostname: "127.0.0.1",
-      fetch() {
-        return Response.redirect(`http://127.0.0.1:${target.port}/target`, 302);
-      },
-    });
-
     try {
-      const result = await fetchBearerAuthorizedJson(
-        `http://127.0.0.1:${source.port}/start`,
-        "test-token-not-a-real-credential",
-      );
+      const source = Bun.serve({
+        port: 0,
+        hostname: "127.0.0.1",
+        fetch() {
+          return Response.redirect(`http://127.0.0.1:${target.port}/target`, 302);
+        },
+      });
 
-      expect(result.ok).toBe(true);
-      expect(seen.auth).toBeNull();
+      try {
+        const result = await fetchBearerAuthorizedJson(
+          `http://127.0.0.1:${source.port}/start`,
+          "test-token-not-a-real-credential",
+        );
+
+        expect(result.ok).toBe(true);
+        expect(seen.auth).toBeNull();
+      } finally {
+        await source.stop(true);
+      }
     } finally {
-      await source.stop(true);
       await target.stop(true);
     }
   });
