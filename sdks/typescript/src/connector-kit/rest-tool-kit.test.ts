@@ -152,6 +152,33 @@ describe("makeRestFetcher", () => {
     }
   });
 
+  test("caps a timeoutMs above the 32-bit timer limit instead of firing at once", async () => {
+    const server = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch() {
+        return new Promise<Response>(() => {});
+      },
+    });
+    const controller = new AbortController();
+    const cancel = setTimeout(() => controller.abort(new Error("caller cancelled")), 30);
+    const fetcher = makeRestFetcher({
+      apiBase: `http://127.0.0.1:${server.port}`,
+      token: "test-token-not-a-real-credential",
+      timeoutMs: 2_147_483_647 + 60_000,
+    });
+
+    try {
+      // Without the cap the timer overflows and fires right away, so the timeout error would win.
+      await expect(fetcher("/stall", { signal: controller.signal })).rejects.toThrow(
+        "caller cancelled",
+      );
+    } finally {
+      clearTimeout(cancel);
+      await server.stop(true);
+    }
+  });
+
   test("applies timeoutMs to every request the fetcher makes", async () => {
     const server = Bun.serve({
       port: 0,

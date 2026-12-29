@@ -33,7 +33,8 @@ export type RestFetcherConfig = {
   /**
    * Abort a request after this many milliseconds, including while the response body is
    * being read. When omitted, requests have no timeout. A caller's `init.signal` still
-   * cancels the request independently.
+   * cancels the request independently. A value above 2147483647 (about 24.8 days, the most
+   * a timer can wait) is capped there.
    */
   timeoutMs?: number;
 };
@@ -57,7 +58,7 @@ export function makeRestFetcher(
     const controller = new AbortController();
     const timer = setTimeout(
       () => controller.abort(new Error(`Request timed out after ${cfg.timeoutMs} ms`)),
-      cfg.timeoutMs,
+      Math.min(cfg.timeoutMs, 2_147_483_647), // a longer delay overflows and fires at once
     );
     const signal = init?.signal
       ? AbortSignal.any([init.signal, controller.signal])
