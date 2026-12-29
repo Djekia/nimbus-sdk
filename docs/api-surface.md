@@ -3667,6 +3667,8 @@ export type RestFetcherConfig = {
     token: string;
 
     defaultHeaders?: Record<string, string>;
+
+    timeoutMs?: number;
 };
 ```
 

@@ -30,6 +30,13 @@ export type RestFetcherConfig = {
   token: string;
   /** Additional headers merged on every request (e.g. GH_HEADERS). */
   defaultHeaders?: Record<string, string>;
+  /**
+   * Abort a request after this many milliseconds, including while the response body is
+   * being read. When omitted, requests have no timeout. A caller's `init.signal` still
+   * cancels the request independently. A value above 2147483647 (about 24.8 days, the most
+   * a timer can wait) is capped there.
+   */
+  timeoutMs?: number;
 };
 
 /**
@@ -44,7 +51,28 @@ export function makeRestFetcher(
 ): (pathOrUrl: string, init?: RequestInit) => Promise<RestFetchResult> {
   return async (pathOrUrl: string, init?: RequestInit): Promise<RestFetchResult> => {
     const url = resolveUrlWithBase(cfg.apiBase, pathOrUrl);
-    return fetchBearerAuthorizedJson(url, cfg.token, init, cfg.defaultHeaders);
+    if (cfg.timeoutMs === undefined) {
+      return fetchBearerAuthorizedJson(url, cfg.token, init, cfg.defaultHeaders);
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(
+      () => controller.abort(new Error(`Request timed out after ${cfg.timeoutMs} ms`)),
+      Math.min(cfg.timeoutMs, 2_147_483_647), // a longer delay overflows and fires at once
+    );
+    const signal = init?.signal
+      ? AbortSignal.any([init.signal, controller.signal])
+      : controller.signal;
+    try {
+      return await fetchBearerAuthorizedJson(
+        url,
+        cfg.token,
+        { ...init, signal },
+        cfg.defaultHeaders,
+      );
+    } finally {
+      clearTimeout(timer);
+    }
   };
 }
 

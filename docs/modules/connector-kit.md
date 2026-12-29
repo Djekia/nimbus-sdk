@@ -42,6 +42,11 @@ Zod object schema already satisfies, not an import of `zod` itself.
 - **`fetchWithTimeout` composes signals instead of clobbering them.** A caller-supplied
   `init.signal` is combined with the timeout's own via `AbortSignal.any`, so a caller can
   still cancel independently of the timeout.
+- **`makeRestFetcher`'s optional `timeoutMs` covers the body read too.** The timer stays
+  armed until `fetchBearerAuthorizedJson` has read the response body, so a server that
+  sends headers and then stalls is cut off as well. A caller's `init.signal` is composed
+  with the timeout via `AbortSignal.any`. Without `timeoutMs`, requests have no timeout
+  and behave as before.
 - **`encodeBasicAuthHeader` never logs the raw credential.** It returns the finished
   `Basic <base64>` header value; callers should treat the return value itself as
   sensitive.
@@ -121,7 +126,8 @@ correct.
   fetch, merging caller headers over the `Authorization` default), `resolveUrlWithBase`
   (the origin-locked path/URL resolver). Type: `BearerJsonFetchResult`.
 - **`connector-kit/rest-tool-kit`** — `makeRestFetcher` (binds a `RestFetcherConfig` into
-  a `resolveUrlWithBase` + `fetchBearerAuthorizedJson` fetcher), `makeRestToolRegistrar`
+  a `resolveUrlWithBase` + `fetchBearerAuthorizedJson` fetcher; optional `timeoutMs`
+  bounds each request, including the body read), `makeRestToolRegistrar`
   (the standard-tool-body factory described above). Types: `RestFetchResult`,
   `RestFetcherConfig`, `RestToolRegistrar`.
 - **`connector-kit/search-filter`** — `filterByQuery`, `makeQueryFilter` (build a
