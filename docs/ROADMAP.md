@@ -42,7 +42,7 @@ agree on — `NimbusItem`, `ExtensionManifest`, the Plugin API v1 surface, the a
 briefs and their guards. Today it is expressed in TypeScript; the direction is to
 lift it *above* any single language — published JSON Schemas for the manifest and
 item shapes plus a written IPC wire-protocol spec — so TypeScript becomes one
-*binding* of the contract rather than the contract itself. The v1 surface stays
+*binding* of the contract rather than the contract itself (shipped in Phase 1). The v1 surface stays
 semver-honest (see [`../sdks/typescript/CHANGELOG.md`](../sdks/typescript/CHANGELOG.md)).
 
 ### 2. Polyglot SDKs — author in any language
@@ -222,7 +222,8 @@ same contract.*
   `@deprecated` in favor of it. **Python ships no emitter**: `createEmitter` /
   `DiagnosticEmitter` have no Python counterpart, so a Python connector encodes and
   parses events but has no built-in helper that writes one to a sink — see
-  `CLAUDE.md` and `sdks/python/README.md`. (Go, which came later, has one:
+  [How the bindings diverge](./contributing/binding-divergence.md) and
+  `sdks/python/README.md`. (Go, which came later, has one:
   `diagnostics.NewEmitter`.)
 - [x] **Automated Python releases via release-please** — add a `python` component to
   `release-please-config.json` so merged Conventional Commits open a release PR and
@@ -250,8 +251,8 @@ same contract.*
 > Promotion to **official** was a separate, governance step, and it is complete:
 > [GOVERNANCE.md](./GOVERNANCE.md#how-a-language-becomes-official)'s four criteria are
 > recorded as met in [RFC-0008](./rfcs/0008-python-sdk-official.md), which also names the
-> SDK owner. TypeScript, the reference implementation, predates that process and has no
-> promotion RFC of its own; RFC-0008 records the asymmetry rather than resolving it.
+> SDK owner. TypeScript, the reference implementation, predates that process; RFC-0008
+> recorded that it had no promotion RFC, and [RFC-0016](./rfcs/0016-typescript-sdk-official.md) closed that.
 >
 > The scaffolder (box 2) is published as
 > [`@nimbus-dev/create-connector`](https://www.npmjs.com/package/@nimbus-dev/create-connector)

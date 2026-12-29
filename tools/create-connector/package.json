@@ -1,6 +1,6 @@
 {
   "name": "@nimbus-dev/create-connector",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Scaffold a Nimbus MCP connector in TypeScript or Python",
   "license": "MIT",
   "type": "module",
@@ -40,8 +40,8 @@
     "test": "bun test src/"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.12",
     "@types/bun": "^1.4.5",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }

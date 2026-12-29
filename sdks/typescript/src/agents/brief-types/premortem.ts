@@ -15,7 +15,10 @@ export type PremortemEpicView = {
   /** A Jira key, or a Linear project's slug id (else its name); never a Linear UUID. */
   key: string;
   title: string;
-  /** Present only for a Linear project; absent means a Jira epic. */
+  /**
+   * Absent means a Jira epic. Since 12.23.0 the gateway also sends `"monday"`; the type names it
+   * from the next major (`docs/DEPRECATION-POLICY.md`).
+   */
   tracker?: "linear";
 };
 
@@ -40,11 +43,7 @@ export type PremortemCohortResult = {
 };
 
 export type PremortemRiskKind =
-  | "cycle_time"
-  | "size_overrun"
-  | "review_drag"
-  | "incident_coupling"
-  | "abandonment";
+  "cycle_time" | "size_overrun" | "review_drag" | "incident_coupling" | "abandonment";
 
 export type PremortemRisk = {
   kind: PremortemRiskKind;

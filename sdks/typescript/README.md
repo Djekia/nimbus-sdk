@@ -6,7 +6,7 @@
 The **MIT-licensed, dependency-free** TypeScript authoring contract for
 [Nimbus](https://github.com/nimbus-agent/Nimbus) **MCP (Model Context Protocol)
 connectors and extensions**. It ships types, small pure helpers, and test
-utilities — no runtime dependencies, no I/O, no credentials.
+utilities — no runtime dependencies, no I/O on import, no stored credentials.
 
 The gateway, Vault, HITL (human-in-the-loop) gate, and connector sandbox all live
 in the [Nimbus](https://github.com/nimbus-agent/Nimbus) monorepo. This package is
