@@ -72,6 +72,7 @@ def test_readme_python_block(line: int, code: str) -> None:
     namespace: dict[str, object] = {"__name__": "readme_example", "io": _HandshakeIO()}
     exec(compile(code, f"{README.name}:{line}", "exec"), namespace)
 
+
 def test_python_blocks_ignores_other_languages_and_reports_fence_line() -> None:
     markdown = "# Title\n\n```bash\nls\n```\n\n```Python\nx = 1\n```\n"
     assert _python_blocks(markdown) == [(7, "x = 1\n")]
